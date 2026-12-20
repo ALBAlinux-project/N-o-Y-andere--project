@@ -1,2 +1,2 @@
-# N-o-Y-andere--project
-そこにあるヤンデレを、すべて閉じる
+# N(o)-Y(andere)-project
+バルス！
