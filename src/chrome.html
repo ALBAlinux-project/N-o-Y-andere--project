@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #f8f9fa; --card: #ffffff; --text: #1f1f1f; --muted: #5f6368;
+    --accent: #0b57d0; --accent-bg: #d3e3fd; --accent-text: #041e49; --line: #dadce0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px system-ui, "Noto Sans JP", sans-serif; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px 4px; }
+  .btn { border: none; border-radius: 999px; background: transparent; color: var(--accent);
+    width: 36px; height: 36px; font-size: 16px; cursor: pointer; flex: none; }
+  .btn:hover { background: var(--accent-bg); }
+  .addr { flex: 1; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px;
+    font: inherit; background: var(--card); color: var(--text); outline: none; }
+  .addr:focus { border-color: var(--accent); }
+  .tabs { display: flex; gap: 6px; padding: 4px 14px 8px; overflow-x: auto; }
+  .tab { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 14px;
+    border-radius: 999px; background: var(--card); border: 1px solid var(--line);
+    cursor: pointer; white-space: nowrap; max-width: 220px; }
+  .tab.on { background: var(--accent-bg); color: var(--accent-text); border-color: transparent; }
+  .tab .name { overflow: hidden; text-overflow: ellipsis; }
+  .close { border: none; background: transparent; color: var(--muted); cursor: pointer;
+    border-radius: 50%; width: 22px; height: 22px; flex: none; }
+  .close:hover { background: var(--line); }
+  .new { background: var(--accent); color: #ffffff; border: none; border-radius: 999px;
+    padding: 6px 16px; cursor: pointer; font: inherit; flex: none; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="btn" onclick="send({cmd: 'back'})" aria-label="戻る">←</button>
+  <button class="btn" onclick="send({cmd: 'forward'})" aria-label="進む">→</button>
+  <button class="btn" onclick="send({cmd: 'reload'})" aria-label="再読み込み">↻</button>
+  <input id="addr" class="addr" placeholder="URL または検索ワード" spellcheck="false">
+</div>
+<div class="tabs" id="tabs"></div>
+<script>
+  const send = o => window.ipc.postMessage(JSON.stringify(o));
+  const addr = document.getElementById("addr");
+  addr.addEventListener("keydown", e => {
+    if (e.key === "Enter") send({cmd: "go", url: addr.value});
+  });
+
+  function host(u) {
+    try { return new URL(u).hostname || u; } catch (e) { return u; }
+  }
+
+  function render(st) {
+    const tabs = document.getElementById("tabs");
+    tabs.innerHTML = "";
+    st.tabs.forEach(t => {
+      const el = document.createElement("div");
+      el.className = "tab" + (t.id === st.active ? " on" : "");
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = host(t.url);
+      const x = document.createElement("button");
+      x.className = "close";
+      x.textContent = "×";
+      x.onclick = e => { e.stopPropagation(); send({cmd: "close", id: t.id}); };
+      el.append(name, x);
+      el.onclick = () => send({cmd: "select", id: t.id});
+      tabs.appendChild(el);
+    });
+    const add = document.createElement("button");
+    add.className = "new";
+    add.textContent = "＋ 新しいタブ";
+    add.onclick = () => send({cmd: "newtab"});
+    tabs.appendChild(add);
+
+    const cur = st.tabs.find(t => t.id === st.active);
+    if (cur && document.activeElement !== addr) addr.value = cur.url;
+  }
+</script>
+</body>
+</html>
